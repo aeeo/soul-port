@@ -82,6 +82,14 @@ jobs:
           安装：解压 .zip，或打开 .dmg 后把 SoulPort 拖进「应用程序」。
           使用与权限说明见仓库 README：https://github.com/${GITHUB_REPOSITORY}
 
+          ### Windows x64（未签名便携版预览）
+
+          - `SoulPort-${VERSION}-windows-x64.zip`：Windows 10 1903+ / Windows 11，仅 x64；**未签名**，首次运行会被 SmartScreen 拦下，选「更多信息」→「仍要运行」。
+          - Windows 10 需要 Microsoft Edge WebView2 Runtime（Windows 11 自带；Windows 10 通常随 Edge 已安装，缺失时请从微软官网安装：https://developer.microsoft.com/microsoft-edge/webview2/）。包内 exe 已静态链接 C 运行库，不需要 VC++ Redistributable。
+          - 含 `soul-port.exe`（托盘图标 + 点击面板）、`soul-port-cli.exe`、`soul-port-mcp.exe`；不需要管理员权限，列表只显示当前用户 SID 的 TCP 监听进程。
+          - Windows 没有 TERM/KILL：`--signal TERM|KILL` 仅为兼容保留，实际一律 `TerminateProcess` 强制结束；`verified=true` 才表示 1.5 秒内用原始监听表确认该端口不再被任何 pid 监听（不区分用户）；`--port` 歧义检查也包含隐藏的其他用户/系统 pid。
+          - 校验：`Get-FileHash .\\SoulPort-${VERSION}-windows-x64.zip -Algorithm SHA256`，与 `SHA256SUMS-windows-x64` 对照。
+
           ### 校验
 
           shasum -a 256 -c SHA256SUMS --ignore-missing
@@ -112,3 +120,55 @@ jobs:
             --title "SoulPort ${VERSION}" \
             --notes-file build/release-notes.md
           gh release view "$TAG" --json url,assets --jq '.url, (.assets[].name)'
+
+  windows:
+    needs: [test, release]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+
+      - name: Validate tag and version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:TAG -notmatch '^v[0-9]') { throw "tag 必须以 v 开头：$env:TAG" }
+          $version = $env:TAG.Substring(1)
+          $line = Select-String -Path Sources/SoulPortCore/Version.swift -Pattern 'static let value = "([^"]+)"' | Select-Object -First 1
+          if (-not $line) { throw '未能从 Sources/SoulPortCore/Version.swift 读出版本号' }
+          $source = $line.Matches[0].Groups[1].Value
+          if ($version -ne $source) { throw "tag $env:TAG 与 Version.swift 版本 $source 不一致" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            mcp -> target
+            windows -> target
+
+      - name: Build and package (Windows x64)
+        run: node scripts/package-windows.mjs
+        env:
+          EXPECTED_VERSION: ${{ env.VERSION }}
+
+      - name: Upload Windows assets to existing release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = "dist/SoulPort-$env:VERSION-windows-x64.zip"
+          if (-not (Test-Path $zip)) { throw "缺少 $zip" }
+          gh release upload "$env:TAG" $zip "dist/SHA256SUMS-windows-x64" --clobber
+          gh release view "$env:TAG" --json url,assets --jq '.url, (.assets[].name)'

@@ -1,10 +1,12 @@
 //! SoulPort 的 MCP 适配程序（stdio）。
 //!
-//! 它只做一件事：把 MCP 工具调用换成一次 Swift CLI 调用，再把 JSON 结果原样返回。
-//! 业务实现、采样与守卫都在 Swift 应用里，这里不重复实现，也不启动后台引擎。
+//! 它只做一件事：把 MCP 工具调用换成一次应用 CLI 调用，再把 JSON 结果原样返回。
+//! 业务实现、采样与守卫都在应用里（macOS 是 Swift，Windows 是 Rust），这里不重复实现，
+//! 也不启动后台引擎。
 //!
 //! 四个工具：soulport_list / soulport_find / soulport_kill / soulport_refresh。
-//! 由 app-mcp 技能生成后改写；构建脚本把 release 产物复制进 .app 的 Contents/MacOS。
+//! 由 app-mcp 技能生成后改写；macOS 构建脚本把 release 产物复制进 .app 的 Contents/MacOS，
+//! Windows 打包脚本把同名 helper 与 `soul-port-cli.exe` 并排放进便携版 zip。
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -80,7 +82,7 @@ impl Server {
 
     #[tool(
         name = "soulport_kill",
-        description = "对监听进程发送 TERM/KILL。走同一套守卫：pid 1、自身、他人 uid、非监听、pid+port 不匹配、同端口多 pid 都会拒绝。confirm 必须为 true；killed 只表示信号已发出，verified 才表示端口已消失。"
+        description = "结束监听进程。走同一套守卫：系统进程（pid 0/1/4）、自身、非当前用户、非监听、pid+port 不匹配、同端口多 pid 都会拒绝。confirm 必须为 true；signal 取 TERM 或 KILL（macOS 是信号，Windows 两者都通过 TerminateProcess 强制结束）；killed 只表示调用成功，verified 才表示端口已消失。"
     )]
     async fn soulport_kill(&self, Parameters(args): Parameters<KillArgs>) -> Result<String, String> {
         if !args.confirm {
@@ -123,7 +125,8 @@ impl Server {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Server {}
 
-/// 解析 CLI 路径：装进 .app 后与适配程序同目录；开发构建可用 SOUL_APP_CLI 覆盖。
+/// 解析 CLI 路径：打包后与适配程序同目录（macOS 的 .app Contents/MacOS、Windows 便携目录）；
+/// 开发构建可用 SOUL_APP_CLI 覆盖。
 fn cli_path() -> Result<PathBuf, String> {
     if let Ok(value) = std::env::var("SOUL_APP_CLI") {
         if !value.trim().is_empty() {

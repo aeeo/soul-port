@@ -4,6 +4,8 @@ build/
 dist/
 .swiftpm/
 target/
+# Tauri 构建时生成的 ACL schema
+windows/gen/
 node_modules/
 .gradle/
 local.properties

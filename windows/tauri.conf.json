@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SoulPort",
+  "version": "0.1.0",
+  "identifier": "space.soul.port",
+  "build": {
+    "frontendDist": "web"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "targets": [],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "shortDescription": "托盘查看本机监听端口，按工作目录分组，复制、打开与强制结束",
+    "longDescription": "SoulPort 在系统托盘显示当前用户可见的 TCP 监听端口数量；点击托盘弹出无边框面板，按工作目录分组列出端口、PID、进程与命令行，支持复制端口、打开本地页面与二次确认后强制结束进程。"
+  }
+}

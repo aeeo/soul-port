@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "AGPL-3.0-only"
 rust-version = "1.88"
-description = "SoulPort 的 MCP 适配程序：只做 MCP 协议与 Swift 应用之间的一次调用转换"
+description = "SoulPort 的 MCP 适配程序：只做 MCP 协议与应用 CLI 之间的一次调用转换"
 publish = false
 
 # 二进制名带应用 id，装进同一个 .app 后不会和别的应用冲突。

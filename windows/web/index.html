@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SoulPort</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <main class="panel">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-icon" src="favicon.png" alt="" width="24" height="24" />
+          <h1>SoulPort</h1>
+        </div>
+        <div class="topbar-meta">
+          <span id="count" class="count">—</span>
+          <span id="sampled" class="sampled"></span>
+        </div>
+        <button id="refresh" class="icon-btn" type="button" title="重新采样" aria-label="重新采样">↻</button>
+      </header>
+
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+      <section id="list" class="list" aria-label="监听端口"></section>
+
+      <section id="empty" class="empty" hidden>
+        <p class="empty-title">没有可见的监听端口</p>
+        <p class="empty-desc">只枚举当前用户 SID 的进程。其他用户与系统服务的端口不可见——本工具不请求管理员权限。</p>
+      </section>
+
+      <footer class="footer">
+        <span class="footer-left">仅本机 · 不提权</span>
+        <span id="hidden" class="footer-hidden"></span>
+        <span id="version" class="footer-version"></span>
+      </footer>
+    </main>
+
+    <div id="modal" class="modal" hidden>
+      <div
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby="modal-desc modal-warning"
+      >
+        <h2 id="modal-title">结束进程？</h2>
+        <p id="modal-desc" class="modal-desc">结束后会重新采样，确认该端口不再被任何进程监听。</p>
+        <dl class="modal-facts">
+          <div><dt>进程</dt><dd id="modal-process">—</dd></div>
+          <div><dt>PID</dt><dd id="modal-pid">—</dd></div>
+          <div><dt>端口</dt><dd id="modal-port">—</dd></div>
+          <div><dt>目录</dt><dd id="modal-cwd">—</dd></div>
+        </dl>
+        <p id="modal-warning" class="modal-warning">
+          Windows 上会立即强制结束进程（TerminateProcess），进程来不及清理，未保存的数据会丢失。
+        </p>
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn" type="button">取消</button>
+          <button id="modal-confirm" class="btn btn-danger-solid" type="button">强制结束</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+# Windows 便携版必须静态链接 C 运行库，否则干净机器上会缺 VCRUNTIME140.dll。
+# 只影响 x86_64-pc-windows-msvc 目标；macOS 的 Swift / Rust 构建不受影响。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

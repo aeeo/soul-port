@@ -1,0 +1,58 @@
+[package]
+name = "soul-port-windows"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+# 锁定的 tauri 2.13.1 / tauri-build 2.8.1 要求 Rust 1.92。
+rust-version = "1.92"
+description = "SoulPort 的 Windows 实现：Tauri 2 界面、Rust CLI 与 MCP helper 共用的采样/守卫核心"
+publish = false
+
+[lib]
+name = "soul_port_core"
+path = "src/lib.rs"
+
+[[bin]]
+name = "soul-port-cli"
+path = "src/bin/soul-port-cli.rs"
+
+[[bin]]
+name = "soul-port"
+path = "src/bin/soul-port.rs"
+required-features = ["gui"]
+
+[features]
+default = []
+# Tauri 只给 GUI 二进制；CLI 与测试不链接 Tauri。
+gui = ["dep:tauri"]
+
+[build-dependencies]
+serde_json = "1"
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+tauri = { version = "2", optional = true, features = ["tray-icon"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  "Win32_Security",
+  "Win32_System_Console",
+  "Win32_System_Diagnostics_Debug",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Wdk_System_Threading",
+] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+# 适配程序与桌面应用都不承载用户数据；与 mcp/Cargo.toml 保持一致。
+panic = "abort"

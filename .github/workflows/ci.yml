@@ -47,3 +47,54 @@ jobs:
 
       - name: Verify bundle
         run: codesign --verify --strict --verbose=2 build/SoulPort.app
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            mcp -> target
+            windows -> target
+
+      - name: Rust tests (Windows implementation)
+        run: cargo test --locked --manifest-path windows/Cargo.toml
+
+      - name: Package Windows x64 portable zip
+        run: node scripts/package-windows.mjs
+
+      - name: Verify staged binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = & ./build/windows-x64/soul-port-cli.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'soul-port-cli --version failed' }
+          Write-Host "version=$version"
+          $list = & ./build/windows-x64/soul-port-cli.exe list --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'soul-port-cli list failed' }
+          Write-Host "list version=$($list.version) ports=$($list.ports.Count) groups=$($list.groups.Count)"
+          $tools = & ./build/windows-x64/soul-port-mcp.exe --mcp-list | ConvertFrom-Json
+          $names = ($tools | ForEach-Object { $_.name } | Sort-Object) -join ','
+          if ($names -ne 'soulport_find,soulport_kill,soulport_list,soulport_refresh') {
+            throw "unexpected MCP tools: $names"
+          }
+          Write-Host "mcp tools=$names"
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SoulPort-windows-x64
+          path: |
+            dist/SoulPort-*-windows-x64.zip
+            dist/SHA256SUMS-windows-x64
