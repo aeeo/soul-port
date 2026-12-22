@@ -1,0 +1,12 @@
+{
+  "argc" : 3,
+  "argv0" : "node",
+  "commandLinePrefix" : "node -e require(\"http\").createServer((q,s)=>s.end(\"ok\")).listen(34567,\"127.0.0.1",
+  "cwd" : "/private/tmp/soul-port-fixture",
+  "family" : 4,
+  "fdCount" : 1,
+  "firstFd" : 12,
+  "pid" : 53106,
+  "port" : 34567,
+  "state" : 1
+}
