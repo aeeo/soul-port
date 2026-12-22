@@ -37,7 +37,7 @@ const USAGE = `用法：
   --identity <名字>     签名身份，默认 $SOUL_SIGN_IDENTITY 或 "${DEFAULT_IDENTITY}"
   --keychain <路径>     钥匙串，默认 $SOUL_SIGN_KEYCHAIN 或 ~/.config/soul-signing/signing.keychain-db
   --search-keychains    不指定钥匙串，走系统搜索列表（分发用的 Developer ID 在那里）
-  --nested              先签 Contents/MacOS 下的每个可执行文件，再签整个包
+  --nested              先签 Contents/MacOS 下的嵌套可执行文件，再签整个包
   --runtime             加 --options runtime（分发构建用）
   --timestamp           加 --timestamp（分发构建用，需要网络）
   --require-identity    找不到身份就失败，不退回 ad-hoc
@@ -212,6 +212,8 @@ export function signApp(appPath, options = {}) {
     const macosDir = path.join(app, 'Contents', 'MacOS');
     if (fs.existsSync(macosDir)) {
       for (const entry of fs.readdirSync(macosDir)) {
+        // 主程序由整包签名负责；在它之前，先签同目录下的嵌套 helper。
+        if (entry === info.CFBundleExecutable) continue;
         const target = path.join(macosDir, entry);
         if (!fs.statSync(target).isFile()) continue;
         signOne(target, common);
