@@ -383,7 +383,7 @@ body {
 .btn {
   appearance: none;
   border: 1px solid var(--border-strong);
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text);
   font-family: var(--sans);
